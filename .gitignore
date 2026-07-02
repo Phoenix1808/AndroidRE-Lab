@@ -1,0 +1,17 @@
+#  SECURITY — signing key/passwords KABHI commit mat karo
+*.keystore
+*.jks
+*.p12
+
+# Practice workspace — raw APKs, full decompiled dumps, build artifacts (regenerable)
+practice/
+
+# APK / build artifacts (binaries — not needed in repo)
+*.apk
+*.apk.idsig
+*.dex
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
