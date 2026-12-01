@@ -7,7 +7,7 @@
 practice/
 
 # apktool / jadx output — thousands of generated files, recreate with one command
-**/decoded/
+**/decoded*/
 
 # APK / build artifacts (binaries — not needed in repo)
 *.apk

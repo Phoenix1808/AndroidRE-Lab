@@ -241,8 +241,42 @@ Same button, same tap, same "All set!" screen, but the payment code no longer ex
 - In Smali, a whole behaviour can come down to **one instruction** (`invoke-interface`).
 - The full cycle: decode → read → patch → rebuild → align → sign → install → **verify on a device**.
 
-## 10. Next
+## 10. Release build: what R8 obfuscation does
 
-- [ ] Release build with R8 minification: find `charge` again without names or debug info.
-- [ ] Frida: hook `charge()` at runtime and log its arguments live.
+Built QuickSync as release (`.\gradlew.bat assembleRelease`). The new AGP DSL
+`optimization { enable = true; packageScope = setOf(...) }` only optimized the
+listed library packages, so `"com.droidcage.**"` had to be added to obfuscate the
+app's own code.
+
+| | Debug | Release (R8) |
+|---|---|---|
+| APK size | 11.5 MB | **1.1 MB** (unused library code removed) |
+| Class names | `MainActivityKt`, `Screen`, ... | `g90`, `i90`, ... |
+| `MainActivity` | `MainActivity` | **kept**: the manifest refers to it by name |
+| Strings (`"49.99"`, URL) | visible | **still visible**: the best anchor |
+| Debug info (`.line`, `"CC(...):MainActivity.kt"`) | present | gone |
+
+Found with string anchors: `pay.quicksync.test` → **`g90`** = `charge()`;
+`"49.99"` → **`i90`**.
+
+**R8 merged the three deceptive click lambdas into ONE class** (`i90`), created 3 times
+with a byte argument `(byte) 0/1/2` that selects which button it is (a `switch`
+inside `invoke()`). So renaming it `LyingSaveClick` was too narrow: it's all three
+deceptive clicks. Lesson: optimizers change the *shape* of code, not only names,
+and early renames may need correcting.
+
+Techniques for obfuscated code: strings as anchors · Android/Java API calls keep
+their names (`HttpURLConnection`, `File`) · rename as you understand (`N` in jadx) ·
+Find Usage (`X`) · Kotlin null-check strings and enum names survive · when reading
+gets too hard, run it and watch (Frida).
+
+## 11. Next
+
+- [x] Release build with R8 minification: find `charge` again without names or debug info.
+- [ ] **Frida setup** (next session): `frida-tools` in a separate venv
+      (`D:\Tools\frida-venv`), `frida-server-<same version>-android-x86_64` pushed to
+      `/data/local/tmp` on the rooted sandbox, test with `frida-ps -U`.
+      Risk: Smart App Control may block Frida's compiled Python module → fallback
+      `frida-inject` on the emulator. A DroidCage reset removes frida-server.
+- [ ] Frida: hook `charge()` (`g90` in release) at runtime and log its arguments live.
 - [ ] Patch the other two traps (mismatched label, clickjacking).
