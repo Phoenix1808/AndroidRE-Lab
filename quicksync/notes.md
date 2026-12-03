@@ -273,10 +273,21 @@ gets too hard, run it and watch (Frida).
 ## 11. Next
 
 - [x] Release build with R8 minification: find `charge` again without names or debug info.
-- [ ] **Frida setup** (next session): `frida-tools` in a separate venv
-      (`D:\Tools\frida-venv`), `frida-server-<same version>-android-x86_64` pushed to
-      `/data/local/tmp` on the rooted sandbox, test with `frida-ps -U`.
-      Risk: Smart App Control may block Frida's compiled Python module → fallback
-      `frida-inject` on the emulator. A DroidCage reset removes frida-server.
+- [~] **Frida setup** (2026-12-03), what happened:
+      | Setup | Result |
+      |---|---|
+      | Frida 17.30.1 on Windows (`D:\Tools\frida-venv`) + frida-server | worked once (`hook_release_safe.js`: `record()` + `new URL(...)` live), then **Smart App Control blocked `_frida.pyd`** |
+      | debug QuickSync | crashes at hook time: debuggable app → **CheckJNI** abort |
+      | obfuscated release, hook `h90.f` (charge, an interface method after R8) | crash inside ART (Android 17) |
+      | plain release (`release-plain-signed.apk`, not debuggable, not obfuscated) | right target: `charge` is a normal method |
+      | Frida 17 `frida-inject` on the emulator | runs, but **no Java bridge** (Frida 17 ships it separately) |
+      | Frida 16.7.19 `frida-inject` on the emulator | has Java, but **crashes on Android 17** (SIGSEGV in its own code) |
+      **Plan:** bundle `frida-java-bridge` into the script with Node.js (`frida-compile`),
+      run it with Frida 17 `frida-inject` on the emulator. Blocked today: the current
+      network blocks `registry.npmjs.org` (SSL error; google/github/pypi fine) →
+      run `npm install --save-dev frida-compile frida-java-bridge` in `D:\Tools\frida-agent`
+      once on a phone hotspot. Script change: add `import Java from "frida-java-bridge";`.
+      Run: `adb shell '/data/local/tmp/frida-inject -p $(pidof com.droidcage.trap) -s /data/local/tmp/<bundled>.js'`
+      (single quotes so PowerShell doesn't touch `$(...)`).
 - [ ] Frida: hook `charge()` (`g90` in release) at runtime and log its arguments live.
 - [ ] Patch the other two traps (mismatched label, clickjacking).
